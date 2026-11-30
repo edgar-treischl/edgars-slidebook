@@ -47,21 +47,11 @@ function AppContent() {
         </header>
 
         <div className="slide-preview">
-          {story.previewImage ? (
-            <section className="preview" aria-label="Slide preview">
-              <img
-                src={story.previewImage}
-                alt={`Preview of ${story.title} slides`}
-                className="preview-raster"
-              />
-            </section>
-          ) : (
-            <iframe
-              src={story.slideUrl}
-              title={story.title}
-              className="slide-iframe"
-            />
-          )}
+          <iframe
+            src={story.slideUrl}
+            title={story.title}
+            className="slide-iframe"
+          />
 
           <div className="slide-footer">
             <a href={story.slideUrl} target="_blank" rel="noreferrer noopener">
