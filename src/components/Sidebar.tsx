@@ -1,13 +1,6 @@
 import { useNavigate } from "react-router-dom"
 import { stories } from "../stories"
 import { SlideIcon } from "../assets/icons"
-import type { Story } from "../stories/types"
-
-function storyPath(story: Story): string {
-  return story.slideUrl && story.variants.length === 0
-    ? `/${story.id}`
-    : `/${story.id}/${story.variants[0]?.id ?? ""}`
-}
 
 export function Sidebar({ activeStoryId }: { activeStoryId?: string }) {
   const navigate = useNavigate()
@@ -33,7 +26,7 @@ export function Sidebar({ activeStoryId }: { activeStoryId?: string }) {
                 <button
                   key={item.id}
                   className={item.id === activeStoryId ? "story active" : "story"}
-                  onClick={() => navigate(storyPath(item))}
+                  onClick={() => navigate(`/${item.id}`)}
                 >
                   {item.title}
                 </button>

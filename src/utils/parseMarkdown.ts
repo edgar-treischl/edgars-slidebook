@@ -1,13 +1,13 @@
 /**
- * Simple markdown to HTML converter for inline markdown.
- * Supports: bold (**text**), italic (*text*), code (`text`), links ([text](url)), and paragraph breaks
+ * Simple markdown to HTML converter for story descriptions and content.
+ * Supports: bold (**text**), italic (*text*), code (`text`), links ([text](url)),
+ * paragraph breaks, single line breaks, and "- item" bullet lists.
  */
 export function parseInlineMarkdown(text: string): string {
   if (!text) return ""
 
-  // Split by double newlines to handle paragraph breaks
-  const paragraphs = text.split(/\n\n+/).map((para) => {
-    let html = para
+  function inline(line: string): string {
+    let html = line
       // Escape HTML special characters first
       .replace(/&(?!#?\w+;)/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -26,10 +26,21 @@ export function parseInlineMarkdown(text: string): string {
     html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
 
     return html
+  }
+
+  const blocks = text.split(/\n\n+/).map((block) => {
+    const lines = block.split("\n")
+
+    // A contiguous run of "- " lines becomes a bullet list
+    if (lines.every((line) => line.trim().startsWith("- "))) {
+      const items = lines
+        .map((line) => `<li>${inline(line.trim().slice(2))}</li>`)
+        .join("")
+      return `<ul>${items}</ul>`
+    }
+
+    return `<p>${lines.map(inline).join("<br>")}</p>`
   })
 
-  // Join paragraphs with closing and opening tags
-  return paragraphs.filter((p) => p.trim()).length > 1
-    ? `<p>${paragraphs.filter((p) => p.trim()).join("</p><p>")}</p>`
-    : paragraphs[0] || ""
+  return blocks.filter((block) => block.trim()).join("")
 }

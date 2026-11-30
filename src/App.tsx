@@ -1,140 +1,27 @@
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { useLocation, useNavigate, HashRouter } from "react-router-dom"
 import { stories } from "./stories"
-import { highlightCode } from "./highlight"
 import { parseInlineMarkdown } from "./utils/parseMarkdown"
 import { LandingPage } from "./components/LandingPage"
 import { Sidebar } from "./components/Sidebar"
 import ScrollToTop from "./components/ScrollToTop"
-import type { StoryImplementation, StoryLanguage } from "./stories/types"
-
-const languageLabels: Record<StoryLanguage, string> = {
-  r: "R",
-  python: "Py",
-  javascript: "JS",
-}
-
-function CodeSnippet({ implementation }: { implementation: StoryImplementation }) {
-  const [highlightedCode, setHighlightedCode] = useState("")
-  const [error, setError] = useState(false)
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copying" | "copied" | "error">("idle")
-
-  useEffect(() => {
-    if (copyStatus !== "copied") return
-
-    const timeout = window.setTimeout(() => setCopyStatus("idle"), 2000)
-    return () => window.clearTimeout(timeout)
-  }, [copyStatus])
-
-  async function copyCode() {
-    setCopyStatus("copying")
-    try {
-      await navigator.clipboard.writeText(implementation.code)
-      setCopyStatus("copied")
-    } catch (cause) {
-      console.error("Could not copy story code", cause)
-      setCopyStatus("error")
-    }
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    highlightCode(implementation.code, implementation.syntax).then(
-      (html) => {
-        if (!cancelled) setHighlightedCode(html)
-      },
-      (cause: unknown) => {
-        console.error("Could not highlight story code", cause)
-        if (!cancelled) setError(true)
-      },
-    )
-    return () => { cancelled = true }
-  }, [implementation])
-
-  return (
-    <section className="code-section">
-      <div className="section-header">
-        <h2>Code Snippet ({languageLabels[implementation.language]})</h2>
-        <button
-          onClick={copyCode}
-          disabled={copyStatus === "copying"}
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {copyStatus === "copied" ? "Copied!" : copyStatus === "copying" ? "Copying..." : "Copy"}
-        </button>
-      </div>
-      {copyStatus === "error" && (
-        <p role="alert">Could not copy code. Please try again or copy it manually.</p>
-      )}
-      {error && <p role="alert">Syntax highlighting could not be loaded.</p>}
-      {highlightedCode ? (
-        <div className="shiki" dangerouslySetInnerHTML={{ __html: highlightedCode }} />
-      ) : (
-        <pre><code>{implementation.code}</code></pre>
-      )}
-    </section>
-  )
-}
 
 function AppContent() {
-  const [language, setLanguage] = useState<StoryLanguage>("r")
   const location = useLocation()
   const navigate = useNavigate()
 
   const path = location.pathname.replace(/^\/|\/$/g, "")
   const isLandingPage = !path
 
-  const story =
-    stories.find(
-      (item) =>
-        path === item.id ||
-        path.startsWith(`${item.id}/`),
-    ) ?? null
-
-  const variantId = story
-    ? path.slice(story.id.length + 1)
-    : ""
-
-  const variant =
-    story?.variants.find(
-      (item) => item.id === variantId,
-    ) ?? story?.variants[0] ?? null
+  const story = stories.find((item) => item.id === path) ?? null
 
   useEffect(() => {
     if (isLandingPage) return
 
     if (!story) {
-      const firstStory = stories[0]
-      if (firstStory) {
-        if (firstStory.slideUrl && firstStory.variants.length === 0) {
-          navigate(`/${firstStory.id}`, { replace: true })
-        } else if (firstStory.variants.length > 0) {
-          navigate(`/${firstStory.id}/${firstStory.variants[0].id}`, { replace: true })
-        }
-      }
-      return
+      navigate("/", { replace: true })
     }
-
-    if (story.slideUrl && story.variants.length === 0) {
-      if (location.pathname !== `/${story.id}`) {
-        navigate(`/${story.id}`, { replace: true })
-      }
-      return
-    }
-
-    if (!variant) {
-      if (story.variants.length > 0) {
-        navigate(`/${story.id}/${story.variants[0].id}`, { replace: true })
-      }
-      return
-    }
-
-    const expectedPath = `/${story.id}/${variant.id}`
-    if (location.pathname !== expectedPath) {
-      navigate(expectedPath, { replace: true })
-    }
-  }, [story, variant, location.pathname, navigate, isLandingPage])
+  }, [story, isLandingPage, navigate])
 
   if (isLandingPage) {
     return <LandingPage />
@@ -142,67 +29,6 @@ function AppContent() {
 
   if (!story) {
     return null
-  }
-
-  // Handle slideshow-only stories (no variants, just slideUrl)
-  if (story.slideUrl && story.variants.length === 0) {
-    return (
-      <div className="app">
-        <Sidebar activeStoryId={story.id} />
-
-        <main className="content">
-          <header>
-            <div className="breadcrumb">
-              {story.category} / {story.title}
-            </div>
-            <h1>{story.title}</h1>
-            {story.description && (
-              <div dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(story.description) }} />
-            )}
-          </header>
-
-          <div className="slide-preview">
-            {story.previewImage ? (
-              <section className="preview" aria-label="Slide preview">
-                <img
-                  src={story.previewImage}
-                  alt={`Preview of ${story.title} slides`}
-                  className="preview-raster"
-                />
-              </section>
-            ) : (
-              <iframe
-                src={story.slideUrl}
-                title={story.title}
-                className="slide-iframe"
-              />
-            )}
-
-            <div className="slide-footer">
-              <a href={story.slideUrl} target="_blank" rel="noreferrer noopener">
-                Open Presentation ↗
-              </a>
-            </div>
-          </div>
-        </main>
-      </div>
-    )
-  }
-
-  // Handle stories with variants
-  if (!variant) {
-    return null
-  }
-
-  const implementation = variant.implementations.find(
-    (item) => item.language === language,
-  ) ?? variant.implementations[0]
-  const Plot = implementation.Plot
-
-  function selectVariant(id: string) {
-    if (!story) return
-
-    navigate(`/${story.id}/${id}`)
   }
 
   return (
@@ -214,71 +40,42 @@ function AppContent() {
           <div className="breadcrumb">
             {story.category} / {story.title}
           </div>
-
           <h1>{story.title}</h1>
-
           {story.description && (
             <div dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(story.description) }} />
           )}
         </header>
 
-        <div className="variants">
-          {story.variants.map((item) => (
-            <button
-              key={item.id}
-              className={
-                item.id === variant.id
-                  ? "variant active"
-                  : "variant"
-              }
-              onClick={() =>
-                selectVariant(item.id)
-              }
-            >
-              {item.title}
-            </button>
-          ))}
-        </div>
-
-        {variant.description && (
-          <div className="variant-description" dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(variant.description) }} />
-        )}
-
-
-        {variant.implementations.length > 1 && (
-          <div className="mfe-template__languages" role="group" aria-label="Code and plot language">
-            {variant.implementations.map((item) => (
-              <button
-                key={item.language}
-                type="button"
-                aria-label={{ r: "R", python: "Python", javascript: "JavaScript" }[item.language]}
-                aria-pressed={item.language === implementation.language}
-                onClick={() => setLanguage(item.language)}
-              >
-                {languageLabels[item.language]}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <section className="preview" aria-label={`${languageLabels[implementation.language]} plot`}>
-          {Plot ? (
-            <div className="mfe-template__live-plot" key={`${story.id}/${variant.id}/${implementation.language}`}>
-              <Plot />
-            </div>
+        <div className="slide-preview">
+          {story.previewImage ? (
+            <section className="preview" aria-label="Slide preview">
+              <img
+                src={story.previewImage}
+                alt={`Preview of ${story.title} slides`}
+                className="preview-raster"
+              />
+            </section>
           ) : (
-            <img
-              src={implementation.image}
-              alt={`${variant.title} (${languageLabels[implementation.language]})`}
-              className={implementation.image.startsWith('data:image/svg+xml') ? 'preview-svg' : 'preview-raster'}
+            <iframe
+              src={story.slideUrl}
+              title={story.title}
+              className="slide-iframe"
             />
           )}
-        </section>
 
-        <CodeSnippet
-          key={`${story.id}/${variant.id}/${implementation.language}`}
-          implementation={implementation}
-        />
+          <div className="slide-footer">
+            <a href={story.slideUrl} target="_blank" rel="noreferrer noopener">
+              Open Presentation ↗
+            </a>
+          </div>
+        </div>
+
+        {story.content && (
+          <div
+            className="story-content"
+            dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(story.content) }}
+          />
+        )}
       </main>
     </div>
   )

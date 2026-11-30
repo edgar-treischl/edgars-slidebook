@@ -11,107 +11,76 @@ const { parseMarkdownStory } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
 )
 
-const story = (body) => `---
-id: charts/example
+const story = (frontmatterExtra, body = "") => `---
+id: slideshows/example
 title: Example
-category: Charts
-description: Shared story.
+category: Slideshows
+slideUrl: https://example.com/slides
+${frontmatterExtra}
 ---
-
-## Basic
-
-Shared variant.
 
 ${body}
 `
 const imagePath = (name) => `image:${name}`
-const codePath = (name) => `source:${name}`
 
-test("existing R variants retain their description, code and image", () => {
-  const result = parseMarkdownStory(story("```r\n!r(plot.R)\n```\n![](./plot.svg)"), imagePath, codePath)
-  assert.equal(result.id, "charts/example")
+test("parses required frontmatter fields", () => {
+  const result = parseMarkdownStory(story("description: Shared story."), imagePath)
+  assert.equal(result.id, "slideshows/example")
+  assert.equal(result.title, "Example")
+  assert.equal(result.category, "Slideshows")
+  assert.equal(result.slideUrl, "https://example.com/slides")
   assert.equal(result.description, "Shared story.")
-  assert.deepEqual(result.variants, [{
-    id: "basic",
-    title: "Basic",
-    description: "Shared variant.",
-    implementations: [{ language: "r", syntax: "r", code: "source:plot.R", image: "image:plot.svg" }],
-  }])
 })
 
-test("language code blocks pair with their own previews, not new variants", () => {
-  const result = parseMarkdownStory(story([
-    "```r\n!r(plot.R)\n```\n![](./r.svg)",
-    "```py\n!py(plot.py)\n```\n![](./py.svg)",
-    "```js\nconsole.log('plot')\n```\n![](./js.svg)",
-  ].join("\n\n")), imagePath, codePath)
-  assert.equal(result.variants.length, 1)
-  assert.equal(result.variants[0].description, "Shared variant.")
-  assert.deepEqual(result.variants[0].implementations, [
-    { language: "r", syntax: "r", code: "source:plot.R", image: "image:r.svg" },
-    { language: "python", syntax: "python", code: "source:plot.py", image: "image:py.svg" },
-    { language: "javascript", syntax: "javascript", code: "console.log('plot')", image: "image:js.svg" },
-  ])
+test("resolves an optional preview image via the image resolver", () => {
+  const result = parseMarkdownStory(story("preview: preview.png"), imagePath)
+  assert.equal(result.previewImage, "image:preview.png")
 })
 
-test("JSX plots resolve a React component with JSX highlighting", () => {
-  const Plot = () => null
+test("story without a preview field has no previewImage", () => {
+  const result = parseMarkdownStory(story(""), imagePath)
+  assert.equal(result.previewImage, undefined)
+})
+
+test("keeps body content, stripping a leading H2 heading", () => {
   const result = parseMarkdownStory(
-    story("```jsx\n!js(chart.jsx)\n```\n!plot(./chart.jsx)"),
+    story("", "## Heading\n\nSome details.\n\nMore details."),
     imagePath,
-    codePath,
-    (name) => {
-      assert.equal(name, "chart.jsx")
-      return Plot
-    },
   )
-  assert.deepEqual(result.variants[0].implementations, [{
-    language: "javascript", syntax: "jsx", code: "source:chart.jsx", Plot,
-  }])
+  assert.equal(result.content, "Some details.\n\nMore details.")
 })
 
-test("a missing preview cannot borrow the next language's image", (context) => {
+test("body without a leading heading is kept as-is", () => {
+  const result = parseMarkdownStory(story("", "Just some details."), imagePath)
+  assert.equal(result.content, "Just some details.")
+})
+
+test("missing frontmatter fields are rejected", (context) => {
   context.mock.method(console, "warn", () => {})
-  const result = parseMarkdownStory(story(
-    "```r\nx <- 1\n```\n\n```python\nx = 1\n```\n![](./py.svg)",
-  ), imagePath)
+  assert.equal(parseMarkdownStory("no frontmatter here", imagePath), null)
+  assert.equal(
+    parseMarkdownStory("---\ntitle: Missing id\ncategory: Slideshows\n---\n", imagePath),
+    null,
+  )
+})
+
+test("missing slideUrl is rejected", (context) => {
+  context.mock.method(console, "warn", () => {})
+  const result = parseMarkdownStory(
+    "---\nid: slideshows/example\ntitle: Example\ncategory: Slideshows\n---\n",
+    imagePath,
+  )
   assert.equal(result, null)
-  assert.ok(console.warn.mock.calls.some(({ arguments: args }) => args[0].includes("Missing preview")))
+  assert.ok(console.warn.mock.calls.some(({ arguments: args }) => args[0].includes("slideUrl")))
 })
 
-test("duplicate languages and missing JSX components report invalid content", (context) => {
-  context.mock.method(console, "warn", () => {})
-  assert.equal(parseMarkdownStory(story(
-    "```python\nx = 1\n```\n![](./a.svg)\n```py\nx = 2\n```\n![](./b.svg)",
-  ), imagePath), null)
-  assert.equal(parseMarkdownStory(story(
-    "```jsx\n!js(missing.jsx)\n```\n!plot(missing.jsx)",
-  ), imagePath, codePath, () => undefined), null)
-  assert.ok(console.warn.mock.calls.some(({ arguments: args }) => args[0].includes("duplicate")))
-  assert.ok(console.warn.mock.calls.some(({ arguments: args }) => args[0].includes("not found")))
-})
-
-test("H2 headings inside code do not split variants", () => {
-  const result = parseMarkdownStory(story(
-    "```python\n## a code comment\nprint('hello')\n```\n![](./py.svg)\n\n## Next\n\n```r\nx <- 1\n```\n![](./r.svg)",
-  ), imagePath)
-  assert.deepEqual(result.variants.map((variant) => variant.id), ["basic", "next"])
-  assert.equal(result.variants[0].implementations[0].code, "## a code comment\nprint('hello')")
-})
-
-test("every repository story resolves its code and preview assets", () => {
+test("every repository story resolves its frontmatter and preview asset", () => {
   const root = new URL("../src/stories/", import.meta.url)
   for (const name of readdirSync(root, { recursive: true }).filter((name) => name.endsWith("story.md"))) {
     const file = new URL(name, root)
-    const resolveFile = (name) => readFileSync(new URL(name, file), "utf8")
-    const result = parseMarkdownStory(readFileSync(file, "utf8"), resolveFile, resolveFile, (name) => {
-      resolveFile(name)
-      return () => null
-    })
+    const resolveImage = (imageName) => readFileSync(new URL(imageName, file), "utf8")
+    const result = parseMarkdownStory(readFileSync(file, "utf8"), resolveImage)
     assert.ok(result, `${name} should parse`)
-    assert.ok(result.variants.every((variant) => variant.implementations.length > 0))
-    if (result.id === "charts/alluvial") {
-      assert.deepEqual(result.variants[0].implementations.map((item) => item.language), ["r", "python", "javascript"])
-    }
+    assert.ok(result.slideUrl, `${name} should have a slideUrl`)
   }
 })
