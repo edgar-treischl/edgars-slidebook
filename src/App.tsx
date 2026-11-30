@@ -4,8 +4,8 @@ import { stories } from "./stories"
 import { highlightCode } from "./highlight"
 import { parseInlineMarkdown } from "./utils/parseMarkdown"
 import { LandingPage } from "./components/LandingPage"
+import { Sidebar } from "./components/Sidebar"
 import ScrollToTop from "./components/ScrollToTop"
-import { SlideIcon } from "./assets/icons"
 import type { StoryImplementation, StoryLanguage } from "./stories/types"
 
 const languageLabels: Record<StoryLanguage, string> = {
@@ -104,21 +104,33 @@ function AppContent() {
   useEffect(() => {
     if (isLandingPage) return
 
-    if (!story || !variant) {
+    if (!story) {
       const firstStory = stories[0]
-
       if (firstStory) {
-        navigate(
-          `/${firstStory.id}/${firstStory.variants[0].id}`,
-          { replace: true },
-        )
+        if (firstStory.slideUrl && firstStory.variants.length === 0) {
+          navigate(`/${firstStory.id}`, { replace: true })
+        } else if (firstStory.variants.length > 0) {
+          navigate(`/${firstStory.id}/${firstStory.variants[0].id}`, { replace: true })
+        }
       }
+      return
+    }
 
+    if (story.slideUrl && story.variants.length === 0) {
+      if (location.pathname !== `/${story.id}`) {
+        navigate(`/${story.id}`, { replace: true })
+      }
+      return
+    }
+
+    if (!variant) {
+      if (story.variants.length > 0) {
+        navigate(`/${story.id}/${story.variants[0].id}`, { replace: true })
+      }
       return
     }
 
     const expectedPath = `/${story.id}/${variant.id}`
-
     if (location.pathname !== expectedPath) {
       navigate(expectedPath, { replace: true })
     }
@@ -128,7 +140,57 @@ function AppContent() {
     return <LandingPage />
   }
 
-  if (!story || !variant) {
+  if (!story) {
+    return null
+  }
+
+  // Handle slideshow-only stories (no variants, just slideUrl)
+  if (story.slideUrl && story.variants.length === 0) {
+    return (
+      <div className="app">
+        <Sidebar activeStoryId={story.id} />
+
+        <main className="content">
+          <header>
+            <div className="breadcrumb">
+              {story.category} / {story.title}
+            </div>
+            <h1>{story.title}</h1>
+            {story.description && (
+              <div dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(story.description) }} />
+            )}
+          </header>
+
+          <div className="slide-preview">
+            {story.previewImage ? (
+              <section className="preview" aria-label="Slide preview">
+                <img
+                  src={story.previewImage}
+                  alt={`Preview of ${story.title} slides`}
+                  className="preview-raster"
+                />
+              </section>
+            ) : (
+              <iframe
+                src={story.slideUrl}
+                title={story.title}
+                className="slide-iframe"
+              />
+            )}
+
+            <div className="slide-footer">
+              <a href={story.slideUrl} target="_blank" rel="noreferrer noopener">
+                Open Presentation ↗
+              </a>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
+  }
+
+  // Handle stories with variants
+  if (!variant) {
     return null
   }
 
@@ -136,24 +198,6 @@ function AppContent() {
     (item) => item.language === language,
   ) ?? variant.implementations[0]
   const Plot = implementation.Plot
-
-  const categories = [
-    ...new Set(stories.map((item) => item.category)),
-  ]
-
-  function selectStory(id: string) {
-    const nextStory = stories.find(
-      (item) => item.id === id,
-    )
-
-    if (!nextStory || nextStory.variants.length === 0) {
-      return
-    }
-
-    navigate(
-      `/${nextStory.id}/${nextStory.variants[0].id}`,
-    )
-  }
 
   function selectVariant(id: string) {
     if (!story) return
@@ -163,52 +207,7 @@ function AppContent() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <button
-          className="brand"
-          onClick={() => navigate("/")}
-        >
-          <SlideIcon className="brand-mark" />
-
-          <div>
-            <strong>Edgar's Slideshow</strong>
-          </div>
-        </button>
-
-        <nav>
-          {categories.map((category) => (
-            <div
-              key={category}
-              className="category"
-            >
-              <div className="category-title">
-                {category}
-              </div>
-
-              {stories
-                .filter(
-                  (item) =>
-                    item.category === category,
-                )
-                .map((item) => (
-                  <button
-                    key={item.id}
-                    className={
-                      item.id === story.id
-                        ? "story active"
-                        : "story"
-                    }
-                    onClick={() =>
-                      selectStory(item.id)
-                    }
-                  >
-                    {item.title}
-                  </button>
-                ))}
-            </div>
-          ))}
-        </nav>
-      </aside>
+      <Sidebar activeStoryId={story.id} />
 
       <main className="content">
         <header>

@@ -6,6 +6,8 @@ interface MarkdownFrontmatter {
   title: string
   category: string
   description?: string
+  slideUrl?: string
+  preview?: string
 }
 
 /**
@@ -116,9 +118,9 @@ export function parseMarkdownStory(
     }
   }
 
-  if (variants.length === 0) {
+  if (variants.length === 0 && !frontmatter.slideUrl) {
     console.warn(
-      `Story "${frontmatter.id}" has no variants with code blocks`,
+      `Story "${frontmatter.id}" has no variants with code blocks and no slideUrl`,
     )
     return null
   }
@@ -128,6 +130,8 @@ export function parseMarkdownStory(
     title: frontmatter.title,
     category: frontmatter.category,
     description: frontmatter.description,
+    slideUrl: frontmatter.slideUrl,
+    previewImage: frontmatter.preview ? imagePath(frontmatter.preview) : undefined,
     variants,
   }
 }

@@ -23,5 +23,7 @@ export type Story = {
   title: string
   category: string
   description?: string
+  slideUrl?: string
+  previewImage?: string
   variants: StoryVariant[]
 }

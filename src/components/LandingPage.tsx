@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom"
 import { stories } from "../stories"
 import { SlideIcon } from "../assets/icons"
+import { Sidebar } from "./Sidebar"
 import type { StoryImplementation } from "../stories/types"
 
 function StoryThumbnail({ implementation, title }: {
@@ -17,40 +18,7 @@ export function LandingPage() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <button
-          className="brand"
-          onClick={() => navigate("/")}
-        >
-          <SlideIcon className="brand-mark" />
-          <div>
-            <strong>Edgar's Slideshow</strong>
-          </div>
-        </button>
-
-        <nav>
-          {categories.map((category) => (
-            <div key={category} className="category">
-              <div className="category-title">{category}</div>
-              {stories
-                .filter((s) => s.category === category)
-                .map((story) => (
-                  <button
-                    key={story.id}
-                    className="story"
-                    onClick={() => {
-                      navigate(
-                        `/${story.id}/${story.variants[0].id}`,
-                      )
-                    }}
-                  >
-                    {story.title}
-                  </button>
-                ))}
-            </div>
-          ))}
-        </nav>
-      </aside>
+      <Sidebar />
 
       <main className="content">
         <header>
@@ -71,18 +39,29 @@ export function LandingPage() {
                       key={story.id}
                       className="story-card"
                       onClick={() => {
-                        navigate(
-                          `/${story.id}/${story.variants[0].id}`,
-                        )
+                        if (story.slideUrl && story.variants.length === 0) {
+                          navigate(`/${story.id}`)
+                        } else {
+                          navigate(
+                            `/${story.id}/${story.variants[0].id}`,
+                          )
+                        }
                       }}
                     >
                       <div className="card-image">
-                        {story.variants[0] && (
+                        {story.previewImage ? (
+                          <img src={story.previewImage} alt={story.title} />
+                        ) : story.slideUrl && story.variants.length === 0 ? (
+                          <div className="card-image--slide">
+                            <SlideIcon className="card-slide-icon" />
+                            <span>Slides</span>
+                          </div>
+                        ) : story.variants[0] ? (
                           <StoryThumbnail
                             implementation={story.variants[0].implementations[0]}
                             title={story.title}
                           />
-                        )}
+                        ) : null}
                       </div>
                       <div className="card-text">
                         <h3>{story.title}</h3>
