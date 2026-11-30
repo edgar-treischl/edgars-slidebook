@@ -1,13 +1,13 @@
 ---
-id: slideshows/git-intro
+id: slides/git-intro
 title: Git Introduction
-category: Slideshows
-slideUrl: https://edgar-treischl.github.io/slidesGit/
+category: Slides
 preview: slides_git.png
+slideUrl: https://edgar-treischl.github.io/slidesGit/
 description: A gentle Git introduction for R users. Learn version control fundamentals, GitHub workflows, branching strategies, pull requests, and collaboration best practices.
 ---
 
-## Git Presentation
+
 
 This interactive presentation introduces Git and GitHub concepts. Navigate using arrow keys or the slide controls.
 
