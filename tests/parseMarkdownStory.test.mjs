@@ -42,6 +42,16 @@ test("story without a preview field has no previewImage", () => {
   assert.equal(result.previewImage, undefined)
 })
 
+test("keeps an optional preview URL separate from the presentation URL", () => {
+  const result = parseMarkdownStory(
+    story("previewUrl: https://example.com/slides?mode=preview#/agenda"),
+    imagePath,
+  )
+  assert.equal(result.previewUrl, "https://example.com/slides?mode=preview#/agenda")
+  assert.equal(result.slideUrl, "https://example.com/slides")
+  assert.equal(parseMarkdownStory(story(""), imagePath).previewUrl, undefined)
+})
+
 test("keeps body content, stripping a leading H2 heading", () => {
   const result = parseMarkdownStory(
     story("", "## Heading\n\nSome details.\n\nMore details."),

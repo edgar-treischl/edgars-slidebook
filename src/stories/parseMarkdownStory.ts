@@ -6,6 +6,7 @@ interface MarkdownFrontmatter {
   category: string
   description?: string
   slideUrl?: string
+  previewUrl?: string
   preview?: string
 }
 
@@ -20,6 +21,7 @@ interface MarkdownFrontmatter {
  * title: Example Slides
  * category: Slideshows
  * slideUrl: https://example.com/slides
+ * previewUrl: https://example.com/slides#/agenda
  * preview: preview.png
  * description: Optional short description
  * ---
@@ -69,6 +71,7 @@ export function parseMarkdownStory(
     category: frontmatter.category,
     description: frontmatter.description,
     slideUrl: frontmatter.slideUrl,
+    previewUrl: frontmatter.previewUrl,
     previewImage: frontmatter.preview ? imagePath(frontmatter.preview) : undefined,
     content: contentBody || undefined,
   }

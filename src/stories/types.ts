@@ -4,6 +4,7 @@ export type Story = {
   category: string
   description?: string
   slideUrl: string
+  previewUrl?: string
   previewImage?: string
   content?: string
 }

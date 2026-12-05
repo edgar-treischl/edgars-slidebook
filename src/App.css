@@ -1,79 +1,129 @@
-/* Slide/Presentation Display */
+.content--story {
+  max-width: 912px;
+  min-width: 0;
+}
+
+.content--story > header p {
+  max-width: none;
+}
+
 .slide-preview {
-  margin-top: 80px;
+  margin-top: 60px;
+}
+
+.slide-preview__heading {
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
 }
 
-.slide-preview iframe {
-  width: 100%;
-  height: 680px;
-  min-height: 680px;
+.slide-preview__heading h2 {
+  margin: 0;
+  color: #18181b;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.slide-preview__heading span {
+  color: #52525b;
+  font-size: 13px;
+}
+
+.slide-preview__screen {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   border: 1px solid #e4e4e7;
-  border-radius: 12px;
-  background: white;
-  box-shadow: 
-    0 1px 3px rgba(0, 0, 0, 0.08),
-    0 8px 24px rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  background: #f4f4f5;
+}
+
+.slide-preview__screen img,
+.slide-preview__screen iframe {
   display: block;
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  width: 100%;
+  height: 100%;
 }
 
-.slide-preview iframe:focus-visible {
-  outline: 2px solid #0098d4;
-  outline-offset: 2px;
-  border-color: #0098d4;
+.slide-preview__screen img {
+  object-fit: contain;
 }
 
-@media (max-width: 1024px) {
-  .slide-preview iframe {
-    height: 600px;
-    min-height: 600px;
-  }
+.slide-preview__screen iframe {
+  border: 0;
+  background: white;
+}
+
+.slide-preview__screen iframe:focus-visible {
+  outline: 3px solid #006f9b;
+  outline-offset: -3px;
+}
+
+.slide-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.slide-preview__actions button,
+.slide-preview__actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 16px;
+  border: 1px solid #006f9b;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.slide-preview__actions button {
+  background: #006f9b;
+  color: white;
+  cursor: pointer;
+}
+
+.slide-preview__actions button:hover {
+  background: #005b80;
+}
+
+.slide-preview__actions a {
+  background: white;
+  color: #006f9b;
+}
+
+.slide-preview__actions a:hover {
+  background: #eff6ff;
+}
+
+.slide-preview__actions button:focus-visible,
+.slide-preview__actions a:focus-visible {
+  outline: 2px solid #006f9b;
+  outline-offset: 3px;
+}
+
+.slide-preview__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (max-width: 768px) {
+  .content--story {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
   .slide-preview {
-    margin-top: 60px;
-    gap: 20px;
+    margin-top: 40px;
   }
-
-  .slide-preview iframe {
-    height: 480px;
-    min-height: 480px;
-    border-radius: 10px;
-  }
-}
-
-.slide-footer {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.slide-footer a {
-  padding: 10px 18px;
-  background: #0098d4;
-  color: white;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: 6px;
-  border: 2px solid transparent;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.slide-footer a:hover {
-  background: #0084b8;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 152, 212, 0.25);
-}
-
-.slide-footer a:focus-visible {
-  outline: none;
-  border-color: #0098d4;
-  background: #0084b8;
-  box-shadow: 0 0 0 3px rgba(0, 152, 212, 0.1);
 }
